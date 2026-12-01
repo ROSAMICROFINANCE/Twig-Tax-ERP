@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Twig Tax ERP</title>
+<meta name="theme-color" content="#077134">
+<meta name="description" content="Twig Tax Consultancy — tax calendar, invoices, quotations and receipts">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="loading" class="center">Loading Twig Tax ERP…</div>
+
+<!-- LOGIN -->
+<div id="login" class="hide">
+  <div class="lart"><img src="logo.jpg" alt="Twig Tax Consultancy"></div>
+  <div class="lform">
+    <form id="lf">
+      <img src="logo-doc.png" alt="" class="lmini">
+      <h1>Sign in</h1>
+      <p class="sub">Twig Tax ERP</p>
+      <label for="em">Email</label><input id="em" type="email" autocomplete="username" required>
+      <label for="pw">Password</label><input id="pw" type="password" autocomplete="new-password" required>
+      <div class="err" id="lerr"></div>
+      <button class="btn wide" type="submit">Sign in</button>
+      <p class="note"><a href="#" id="forgot">Forgot password?</a></p>
+    </form>
+    <footer class="done">Done by Twig Tax ERP</footer>
+  </div>
+</div>
+
+<!-- NO ACCESS / FIRST SETUP -->
+<div id="noaccess" class="hide center col">
+  <img src="logo-doc.png" alt="" class="lmini">
+  <h2 id="naTitle">No access yet</h2>
+  <p id="naText" class="sub">Ask your administrator to give you access.</p>
+  <div id="naSetup" class="hide"><button class="btn" id="setupBtn">Set me up as the administrator</button><p class="note">Only works once — for the very first user.</p></div>
+  <button class="btn o" id="naOut">Sign out</button>
+  <footer class="done">Done by Twig Tax ERP</footer>
+</div>
+
+<!-- APP -->
+<div id="app" class="hide">
+  <aside id="side" aria-label="Main menu">
+    <div class="sbrand"><img src="logo-doc.png" alt="Twig Tax Consultancy"></div>
+    <nav id="nav"></nav>
+    <div class="sfoot">
+      <div><span class="dot wait" id="dot"></span><span id="sync">Connecting…</span></div>
+      <div id="who" class="who"></div>
+      <button class="btn o wide" id="out">Sign out</button>
+    </div>
+  </aside>
+  <div id="scrim" class="scrim"></div>
+  <header class="mbar">
+    <button class="burger" id="burger" aria-label="Open menu" aria-expanded="false"><span></span><span></span><span></span></button>
+    <img src="logo-doc.png" alt="Twig Tax Consultancy" class="mlogo">
+    <span class="mtitle" id="mtitle"></span>
+  </header>
+  <div class="content">
+
+  <!-- CALENDAR -->
+  <main id="v-tax" class="view hide">
+    <section class="band">
+      <div class="row"><div><h1>Client calendar</h1><p class="sub">What to do for each client, from the day they were registered · <span id="roTax"></span></p></div>
+        <div class="stats" id="stats"></div></div>
+      <div class="hero">
+        <div class="next" id="next"></div>
+        <div class="panel"><h2>Overdue &amp; next 30 days</h2><ul class="list" id="up"></ul></div>
+      </div>
+    </section>
+    <section class="band">
+      <div class="panel">
+        <div class="row"><h2 id="monTitle">Month</h2>
+          <div class="chips"><button class="chip" id="mPrev" aria-label="Previous month">‹</button><button class="chip" id="mToday">This month</button><button class="chip" id="mNext" aria-label="Next month">›</button></div></div>
+        <div class="row"><select id="fClient" class="fsel" aria-label="Client"></select><div class="chips" id="filt"></div></div>
+        <table class="stack" id="tbl"><thead><tr><th>Due</th><th>Client</th><th>Task</th><th>Period</th><th>Done</th></tr></thead><tbody></tbody></table>
+      </div>
+    </section>
+    <section class="band grid2">
+      <div class="panel">
+        <h2>QPD calculator</h2>
+        <div class="f"><label for="qClient">Client</label><select id="qClient"></select></div>
+        <div class="f"><label for="inc">Estimated taxable income for the year</label><input id="inc" type="number" min="0" step="100"></div>
+        <div class="f"><label for="rate">Tax rate incl. 3% AIDS levy (%)</label><input id="rate" type="number" step="0.01"></div>
+        <div class="note">Estimated annual tax</div><div class="qres" id="qtot"></div>
+        <ul class="list" id="qlist"></ul>
+        <p class="note">Instalments are 10%, 25%, 30% and 35% of the year's estimated tax. If the estimate changes, pay the new cumulative total less what's already paid.</p>
+      </div>
+      <div class="panel">
+        <h2>Due-day settings</h2>
+        <div id="set"></div>
+        <div class="bar"><button class="btn o" id="reset">Reset to defaults</button></div>
+        <p class="note">Cat A periods: Dec/Jan, Feb/Mar… due Feb, Apr…Dec. Cat B: Jan/Feb, Mar/Apr… due Mar, May…Jan. Cat C: monthly. Each client's VAT category is set on their client page.</p>
+      </div>
+    </section>
+    <section class="band">
+      <div class="panel">
+        <h2>Services I offer</h2>
+        <p class="note">VAT, PAYE, NSSA, QPDs, annual return and bookkeeping are built in. Add any other service you do for clients below, with how often it is due. Then tick it on each client's page and it shows in the reminders as <b>client name · service</b>.</p>
+        <div id="custom"></div>
+        <div class="bar"><button class="btn o" id="addSvc">+ Add a service</button></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- CLIENTS -->
+  <main id="v-clients" class="view hide">
+    <section class="band" id="cliList">
+      <div class="row"><div><h1>Clients</h1><p class="sub" id="cliSum"></p></div><div class="chips" id="cliBtns"></div></div>
+      <div class="panel">
+        <div class="row"><input id="cSearch" class="search" type="search" placeholder="Search clients"><label class="ck"><input type="checkbox" id="cShowOff"> Show inactive</label></div>
+        <table class="stack" id="ctbl"><thead><tr><th>Client</th><th>VAT cat.</th><th>Services</th><th>Next task</th><th class="num">Balance</th><th></th></tr></thead><tbody></tbody></table>
+      </div>
+    </section>
+    <section class="band hide" id="cliEdit"></section>
+  </main>
+
+  <!-- STATEMENTS -->
+  <main id="v-statements" class="view hide">
+    <section class="band">
+      <h1>Statements</h1><p class="sub">Invoices and payments per client, with the balance owing.</p>
+      <div class="panel" style="margin-top:18px">
+        <div class="sgrid">
+          <div><label for="sClient">Client</label><select id="sClient"></select></div>
+          <div><label for="sFrom">From</label><input id="sFrom" type="date"></div>
+          <div><label for="sTo">To</label><input id="sTo" type="date"></div>
+        </div>
+        <div class="bar"><button class="btn n" id="sPrint">Print / save PDF</button><span class="note">Cancelled invoices and receipts are shown with a reversal line.</span></div>
+      </div>
+      <div class="panel" style="margin-top:18px" id="sOut"></div>
+    </section>
+  </main>
+
+  <!-- DOCUMENTS -->
+  <main id="v-docs" class="view hide">
+    <section class="band" id="docList">
+      <div class="row"><div><h1 id="docTitle">Invoices</h1><p class="sub" id="docSum"></p></div>
+        <div class="chips" id="newBtns"></div></div>
+      <div class="panel">
+        <div class="row"><div class="chips" id="dtype"></div><input id="dsearch" class="search" type="search" placeholder="Search client or number"></div>
+        <table class="stack" id="dtbl"><thead></thead><tbody></tbody></table>
+      </div>
+    </section>
+    <section class="band hide" id="docEdit"></section>
+  </main>
+
+  <!-- EXPENSES -->
+  <main id="v-expenses" class="view hide">
+    <section class="band" id="exList">
+      <div class="row"><div><h1>Expenses</h1><p class="sub" id="exSum"></p></div><div class="chips" id="exBtns"></div></div>
+      <div class="panel">
+        <div class="row"><input id="exSearch" class="search" type="search" placeholder="Search supplier, category, ref">
+          <div class="chips"><label class="ck">From <input id="exFrom" type="date" style="width:auto"></label><label class="ck">To <input id="exTo" type="date" style="width:auto"></label></div></div>
+        <table class="stack" id="extbl"><thead><tr><th>Date</th><th>Paid to</th><th>Category</th><th>Paid by</th><th class="num">Total</th><th class="num">VAT</th></tr></thead><tbody></tbody></table>
+      </div>
+    </section>
+    <section class="band hide" id="exEdit"></section>
+  </main>
+
+  <!-- FINANCIALS -->
+  <main id="v-financials" class="view hide">
+    <section class="band">
+      <h1>Financials</h1><p class="sub">Twig Tax Consultancy's own sales, profit and position.</p>
+      <div class="panel" style="margin-top:18px">
+        <div class="chips" id="finTabs"><button class="chip" data-tab="sales">Sales report</button><button class="chip" data-tab="pnl">Income statement</button><button class="chip" data-tab="exp">Expense report</button><button class="chip" data-tab="bs">Balance sheet</button></div>
+        <div class="bar">
+          <span id="fPeriod" class="chips"><label class="ck">From <input id="fFrom" type="date" style="width:auto"></label><label class="ck">To <input id="fTo" type="date" style="width:auto"></label></span>
+          <span id="fAtWrap" class="hide"><label class="ck">As at <input id="fAt" type="date" style="width:auto"></label></span>
+          <button class="btn n" id="finPrint">Print / save PDF</button>
+        </div>
+      </div>
+      <div class="panel" style="margin-top:18px" id="finOut"></div>
+      <div class="panel hide" style="margin-top:18px" id="bsOpen">
+        <h2>Opening position at 1 December 2025</h2>
+        <p class="note">Enter what the business had and owed when you started using Twig Tax ERP. Client balances owing on that date go on each client's page as "Opening balance". After this, sales, payments and expenses update the balance sheet automatically.</p>
+        <div id="bsItems"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- USERS -->
+  <main id="v-users" class="view hide">
+    <section class="band">
+      <h1>Users &amp; access</h1><p class="sub">Add staff, choose what each person can see and do, or switch them off.</p>
+      <div class="panel" style="margin-top:20px">
+        <h2>Add a user</h2>
+        <form id="addUser" class="ugrid">
+          <div><label for="nuName">Full name</label><input id="nuName" required></div>
+          <div><label for="nuEmail">Email</label><input id="nuEmail" type="email" required></div>
+          <div><label for="nuPw">Temporary password (min 6)</label><input id="nuPw" type="text" minlength="6" required></div>
+          <div><label for="nuRole">Role</label><select id="nuRole"><option value="staff">Staff</option><option value="admin">Administrator</option></select></div>
+          <div class="span"><div class="note">Access</div><div class="perms" id="nuPerms"></div></div>
+          <div class="span bar"><button class="btn" type="submit">Create user</button><span class="note" id="nuMsg"></span></div>
+        </form>
+      </div>
+      <div class="panel" style="margin-top:20px"><h2>All users</h2><div id="ulist"></div></div>
+    </section>
+  </main>
+
+  <!-- SETTINGS -->
+  <main id="v-settings" class="view hide">
+    <section class="band">
+      <h1>Settings &amp; document formats</h1><p class="sub">Company details, numbering and wording used on every invoice, quotation and receipt.</p>
+      <form id="setForm"></form>
+      <div id="safety"></div>
+    </section>
+  </main>
+
+  <footer class="done">Done by Twig Tax ERP</footer>
+  </div>
+  <nav class="bnav" id="bnav" aria-label="Quick menu"></nav>
+</div>
+
+<div id="toast" class="toast hide"></div>
+<div id="print"></div>
+
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

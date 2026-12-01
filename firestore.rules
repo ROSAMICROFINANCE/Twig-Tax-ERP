@@ -1,0 +1,74 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function uDoc(uid) { return /databases/$(database)/documents/users/$(uid); }
+    function setupDoc() { return /databases/$(database)/documents/org/setup; }
+    function me() { return get(uDoc(request.auth.uid)).data; }
+    function active() { return request.auth != null && exists(uDoc(request.auth.uid)) && me().active == true; }
+    function admin() { return active() && me().role == 'admin'; }
+    function can(p) { return admin() || (active() && me().get('perms', {}).get(p, false) == true); }
+
+    // User profiles: you can read your own; only admins can see or change everyone.
+    // The very first user may make themselves admin once (creates org/setup at the same time).
+    match /users/{uid} {
+      allow read: if (request.auth != null && request.auth.uid == uid) || admin();
+      allow create: if admin() || (request.auth != null && request.auth.uid == uid
+                      && !exists(setupDoc()) && existsAfter(setupDoc())
+                      && request.resource.data.role == 'admin' && request.resource.data.active == true);
+      allow update, delete: if admin();
+    }
+
+    match /org/setup {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null && !exists(setupDoc())
+                    && getAfter(uDoc(request.auth.uid)).data.role == 'admin';
+    }
+    // Company records can be created and changed, never deleted
+    match /org/settings {
+      allow read: if active();
+      allow create, update: if can('settings');
+    }
+    match /org/tax {
+      allow read: if can('taxView') || can('taxEdit');
+      allow create, update: if can('taxEdit');
+    }
+    match /org/counters {
+      allow read, create, update: if can('docsEdit');
+    }
+    // Only the administrator can delete. Every delete is copied to the recycle bin first.
+    match /clients/{id} {
+      allow read: if can('taxView') || can('taxEdit') || can('docsView') || can('docsEdit') || can('books');
+      allow create, update: if can('taxEdit');
+      allow delete: if admin();
+    }
+    match /done/{id} {
+      allow read: if can('taxView') || can('taxEdit');
+      allow create, update, delete: if can('taxEdit');
+    }
+    match /expenses/{id} {
+      allow read, create, update: if can('books');
+      allow delete: if admin();
+    }
+    match /bsitems/{id} {
+      allow read, create, update: if can('books');
+      allow delete: if admin();
+    }
+    // Saved invoices and receipts are locked: only their status (paid / cancelled) may change. Only quotations can be deleted, by the administrator.
+    match /docs/{id} {
+      allow read: if can('docsView') || can('docsEdit') || can('books');
+      allow create: if can('docsEdit');
+      allow update: if can('docsEdit') && (resource.data.type == 'quote'
+                    || request.resource.data.diff(resource.data).affectedKeys()
+                         .hasOnly(['status', 'cancelReason', 'cancelledOn', 'cancelledBy', 'updatedAt', 'updatedBy']));
+      allow delete: if admin() && resource.data.type == 'quote';
+    }
+    // Recycle bin and backups: administrator only
+    match /trash/{id} {
+      allow read, create, delete: if admin();
+    }
+    match /backups/{id} {
+      allow read, create, update, delete: if admin();
+    }
+  }
+}
