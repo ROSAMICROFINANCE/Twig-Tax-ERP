@@ -20,20 +20,20 @@
 
 <!-- LOGIN -->
 <div id="login" class="hide">
-  <div class="lart"><img src="logo.jpg" alt="Twig Tax Consultancy"></div>
-  <div class="lform">
-    <form id="lf">
-      <img src="logo-doc.png" alt="" class="lmini">
-      <h1>Sign in</h1>
-      <p class="sub">Twig Tax ERP</p>
-      <label for="em">Email</label><input id="em" type="email" autocomplete="username" required>
-      <label for="pw">Password</label><input id="pw" type="password" autocomplete="new-password" required>
+  <div class="lbg" aria-hidden="true"></div>
+  <header class="lbar"><span class="lbrand"><img src="logo-doc.png" alt="Twig Tax Consultancy"></span><span class="ltag">Truth in tax, confidence in compliance</span></header>
+  <main class="lwrap">
+    <div class="lhero">Twig Tax ERP</div>
+    <form id="lf" class="lcard" autocomplete="off">
+      <h1>Login</h1>
+      <p class="lsub">Enter your email and password to continue.</p>
+      <input id="em" type="email" placeholder="Email" aria-label="Email" autocomplete="username" required>
+      <div class="pwrap"><input id="pw" type="password" placeholder="Password" aria-label="Password" autocomplete="new-password" required><button type="button" class="eye" id="eye" aria-label="Show password"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
       <div class="err" id="lerr"></div>
-      <button class="btn wide" type="submit">Sign in</button>
-      <p class="note"><a href="#" id="forgot">Forgot password?</a></p>
+      <div class="lfoot"><a href="#" id="forgot">Forgot password?</a><button class="btn go" type="submit">→ Continue</button></div>
     </form>
-    <footer class="done">Done by Twig Tax ERP</footer>
-  </div>
+  </main>
+  <footer class="done ldone">Done by Twig Tax ERP</footer>
 </div>
 
 <!-- NO ACCESS / FIRST SETUP -->

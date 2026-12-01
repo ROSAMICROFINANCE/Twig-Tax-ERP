@@ -11,15 +11,16 @@ function build(c, from, to) {
   lines.filter(l => l.date < from).forEach(l => { open += l.dr - l.cr; });
   let bal = open, dr = 0, cr = 0;
   const rows = lines.filter(l => l.date >= from && l.date <= to).map(l => { bal += l.dr - l.cr; dr += l.dr; cr += l.cr; return { ...l, bal }; });
-  return { open, rows, dr, cr, close: bal };
+  return { open, rows, dr, cr, close: bal, from };
 }
+const sd = s => s ? new Date(s + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: '2-digit' }) : '';
 function table(st, forPrint) {
-  const cls = forPrint ? 'st' : 'stack';
-  return `<table class="${cls}"><thead><tr><th>Date</th><th>Document</th><th>Details</th><th class="num">Charged</th><th class="num">Paid</th><th class="num">Balance</th></tr></thead><tbody>
-    <tr><td></td><td></td><td><b>Opening balance</b></td><td class="num"></td><td class="num"></td><td class="num"><b>${money(st.open, '')}</b></td></tr>
-    ${st.rows.map(r => `<tr><td>${nice(r.date)}</td><td>${esc(r.no)}</td><td>${esc(r.desc)}</td><td class="num">${r.dr ? money(r.dr, '') : ''}</td><td class="num">${r.cr ? money(r.cr, '') : ''}</td><td class="num">${money(r.bal, '')}</td></tr>`).join('')}
-    <tr><td></td><td></td><td><b>Totals</b></td><td class="num"><b>${money(st.dr, '')}</b></td><td class="num"><b>${money(st.cr, '')}</b></td><td class="num"><b>${money(st.close, '')}</b></td></tr>
-  </tbody></table>`;
+  const cls = forPrint ? 'st ledger' : 'ledger', m = v => v ? money(v, '') : '';
+  return `${forPrint ? '' : '<div class="scroll">'}<table class="${cls}"><thead><tr><th>Date</th><th>Details</th><th class="num">Debit</th><th class="num">Credit</th><th class="num">Balance</th></tr></thead><tbody>
+    <tr class="ob"><td class="dt">${sd(st.from)}</td><td>Opening balance</td><td></td><td></td><td class="num">${money(st.open, '')}</td></tr>
+    ${st.rows.map(r => `<tr class="${r.rev ? 'rev' : ''}"><td class="dt">${sd(r.date)}</td><td><b>${esc(r.no)}</b><small>${esc(r.desc)}</small></td><td class="num">${m(r.dr)}</td><td class="num">${m(r.cr)}</td><td class="num">${money(r.bal, '')}</td></tr>`).join('')}
+    <tr class="tt"><td></td><td>Totals / closing balance</td><td class="num">${money(st.dr, '')}</td><td class="num">${money(st.cr, '')}</td><td class="num">${money(st.close, '')}</td></tr>
+  </tbody></table>${forPrint ? '' : '</div>'}<p class="note" style="margin-top:8px">Debit = invoiced to the client · Credit = payments received and cancellations.</p>`;
 }
 function render() {
   const sel = $('sClient').value || ctx.pendingStmt || '';

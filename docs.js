@@ -8,7 +8,7 @@ export const TYPES = { invoice: 'Invoice', quote: 'Quotation', receipt: 'Receipt
 const PLURAL = { invoice: 'Invoices', quote: 'Quotations', receipt: 'Receipts' };
 const QSTATUS = ['draft', 'sent', 'accepted', 'declined'];
 const LABEL = { sent: 'Issued', 'part-paid': 'Part paid', paid: 'Paid', cancelled: 'Cancelled', draft: 'Draft', accepted: 'Accepted', declined: 'Declined', converted: 'Converted', issued: 'Issued' };
-let type = 'invoice', started = false, bound = false, sf = 'all', q = '', cur = null, arm = '';
+let type = 'invoice', started = false, bound = false, sf = 'all', q = '', cur = null, arm = '', editing = false;
 const addDays = (s, n) => { const d = new Date(s + 'T00:00:00'); d.setDate(d.getDate() + (+n || 0)); return iso(d); };
 const cur$ = () => ctx.settings?.currency || 'US$';
 const RO = () => !can('docsEdit');
@@ -62,7 +62,28 @@ function renderList() {
 }
 
 // ---------- editor / viewer ----------
+function renderView() {
+  const d = cur, T = totals(d), owe = d.type === 'invoice' ? T.total - paidOn(d) : 0, ed = !RO();
+  const banner = d.status === 'cancelled' ? `<div class="cancelbox">Cancelled on ${nice(d.cancelledOn)}${d.cancelledBy ? ' by ' + esc(d.cancelledBy) : ''}${d.cancelReason ? ' — ' + esc(d.cancelReason) : ''}. It stays on the client's statement with a matching reversal.</div>` : '';
+  $('docEdit').innerHTML = `
+  <div class="row"><div><h1>${esc(TYPES[d.type])} ${esc(d.number)}</h1><p class="sub"><span class="tag ${esc(d.status)}">${esc(lbl(d.status))}</span>${d.type === 'invoice' && d.status !== 'cancelled' ? ` · still owing <b>${money(owe, cur$())}</b>` : ''}</p></div>
+    <button class="btn o" data-act="close">← ${PLURAL[d.type]}</button></div>
+  ${banner}
+  <div class="bar" style="margin-top:0">
+    <button class="btn n" data-act="print">Print / save PDF</button>
+    ${ed && d.type === 'invoice' && ['sent', 'part-paid'].includes(d.status) ? '<button class="btn" data-act="toRct">Record payment → receipt</button>' : ''}
+    ${ed && d.type === 'quote' && d.status !== 'converted' ? '<button class="btn" data-act="toInv">Convert to invoice</button><button class="btn o" data-act="edit">Edit quotation</button>' : ''}
+    ${ed ? '<button class="btn o" data-act="dup">Copy as new</button>' : ''}
+    ${ed && d.type !== 'quote' && d.status !== 'cancelled' ? `<button class="btn r" data-act="cancel">Cancel ${TYPES[d.type].toLowerCase()}</button>` : ''}
+    ${isAdmin() && d.type === 'quote' ? '<button class="btn r" data-act="del">Delete</button>' : ''}
+    <span class="note" id="dMsg"></span>
+  </div>
+  <div id="cancelForm" class="hide cancelbox" style="margin-top:12px"><label for="cReason">Reason for cancelling (shows on the statement)</label><input id="cReason" placeholder="e.g. Wrong amount — replaced by new invoice">
+    <div class="bar"><button class="btn r" data-act="cancelGo">Confirm cancel</button><button class="btn o" data-act="cancelNo">Keep it</button></div></div>
+  <div class="paper">${docHtml(d)}</div>`;
+}
 function renderEdit() {
+  if (!cur._new && !editing) return renderView();
   const d = cur, t = ctx.settings.types[d.type], L = locked(d) || RO(), ro = L ? 'disabled' : '';
   const T = totals(d), names = [...new Set([...ctx.clients.filter(c => c.active !== false).map(c => c.name), ...ctx.docs.map(x => x.client?.name)].filter(Boolean))].sort();
   const dueLbl = d.type === 'quote' ? 'Valid until' : d.type === 'invoice' ? 'Due date' : '';
@@ -120,7 +141,7 @@ function readForm() {
   if ($('dStatus')) cur.status = v('dStatus'); cur.ref = v('dRef'); cur.notes = v('dNotes');
   cur.vatOn = $('vOn').checked; cur.vatRate = +v('vRate') || 0;
 }
-function open(d) { cur = d; arm = ''; $('docList').classList.add('hide'); $('docEdit').classList.remove('hide'); renderEdit(); scrollTo(0, 0); }
+function open(d) { cur = d; arm = ''; editing = !!d._new; $('docList').classList.add('hide'); $('docEdit').classList.remove('hide'); renderEdit(); scrollTo(0, 0); }
 function close() { cur = null; $('docEdit').classList.add('hide'); $('docList').classList.remove('hide'); renderList(); }
 
 // create a new document (any type) or save a quote's changes
@@ -156,10 +177,10 @@ async function refreshInvoice(invId, rcpt, add) {
 }
 
 // ---------- print ----------
-function printDoc(d) {
+function docHtml(d) {
   const s = ctx.settings, c = s.company, t = s.types[d.type], T = totals(d);
   const dueLbl = d.type === 'quote' ? 'Valid until' : 'Due date';
-  $('print').innerHTML = `<div class="doc">${d.status === 'cancelled' ? '<div class="void">CANCELLED</div>' : ''}
+  return `<div class="doc">${d.status === 'cancelled' ? '<div class="void">CANCELLED</div>' : ''}
     <div class="hd"><img src="${esc(s.logo || 'logo-doc.png')}" alt=""><div class="co"><b>${esc(c.name)}</b>${c.tagline ? '<br><i>' + esc(c.tagline) + '</i>' : ''}<br>${esc(c.address).replace(/\n/g, '<br>')}
       ${c.phone ? '<br>Tel: ' + esc(c.phone) : ''}${c.email ? '<br>' + esc(c.email) : ''}${c.website ? '<br>' + esc(c.website) : ''}
       ${c.tin ? '<br>TIN: ' + esc(c.tin) : ''}${c.vat ? '<br>VAT No: ' + esc(c.vat) : ''}</div></div>
@@ -175,6 +196,9 @@ function printDoc(d) {
       <div class="gt"><span>${d.type === 'receipt' ? 'Amount received' : 'Total'}</span><span>${money(T.total, s.currency)}</span></div></div>
     <div class="foot"><div>${d.notes ? `<h4>Notes</h4>${esc(d.notes)}` : ''}</div><div>${d.type !== 'receipt' && s.bank ? `<h4>Banking details</h4>${esc(s.bank)}` : ''}</div></div>
     <div class="by">Done by Twig Tax ERP</div></div>`;
+}
+function printDoc(d) {
+  $('print').innerHTML = docHtml(d);
   const img = $('print').querySelector('img'), go = () => setTimeout(() => window.print(), 100);
   img.complete ? go() : (img.onload = img.onerror = go);
 }
@@ -191,9 +215,11 @@ function bind() {
     if (b.dataset.open) { const d = ctx.docs.find(x => x.id === b.dataset.open); if (d) open(structuredClone(d)); return; }
     if (b.dataset.del != null) { readForm(); cur.items.splice(+b.dataset.del, 1); if (!cur.items.length) cur.items.push({ desc: '', qty: 1, price: 0 }); return renderEdit(); }
     const a = b.dataset.act, msg = t => { if ($('dMsg')) $('dMsg').textContent = t; };
+    if (a === 'close' && editing && !cur._new) { editing = false; return renderEdit(); }
     if (a === 'close') { location.hash = '#' + { invoice: 'invoices', quote: 'quotes', receipt: 'receipts' }[cur.type]; return close(); }
     if (a === 'add') { readForm(); cur.items.push({ desc: '', qty: 1, price: 0 }); return renderEdit(); }
-    if (a === 'print') { if (!locked(cur) && !RO()) readForm(); return printDoc(cur); }
+    if (a === 'print') { if (editing) readForm(); return printDoc(cur); }
+    if (a === 'edit') { editing = true; return renderEdit(); }
     if (a === 'save') {
       readForm();
       if (cur._new && cur.type !== 'quote' && arm !== 'save') { arm = 'save'; b.textContent = 'Tap again to confirm — it can’t be edited after saving'; setTimeout(() => { if (arm === 'save') { arm = ''; if (b.isConnected) b.textContent = 'Save ' + TYPES[cur.type].toLowerCase(); } }, 6000); return; }
@@ -203,13 +229,13 @@ function bind() {
         if (cur.type === 'receipt' && !cur.invId && cur.ref) { const m = ctx.docs.find(x => x.type === 'invoice' && x.number === cur.ref.trim()); if (m) cur.invId = m.id; }
         cur = await saveDoc();
         if (wasNew && cur.type === 'receipt' && cur.invId) await refreshInvoice(cur.invId, cur.id, totals(cur).total);
-        toast('Saved ' + cur.number); renderEdit();
+        editing = false; toast('Saved ' + cur.number); renderEdit();
       } catch (err) { msg(err.code === 'unavailable' || /offline/i.test(err.message) ? 'You need internet to give a new document its number.' : 'Not saved: ' + (err.code || err.message)); b.disabled = false; }
       return;
     }
-    if (a === 'dup') { if (!locked(cur)) readForm(); const n = blank(cur.type, cur); n.ref = ''; return open(n); }
+    if (a === 'dup') { if (editing) readForm(); const n = blank(cur.type, cur); n.ref = ''; return open(n); }
     if (a === 'toInv') {
-      readForm();
+      if (editing) readForm();
       try { await saveDoc({ ...cur, status: 'converted' }); const n = blank('invoice', cur); location.hash = '#invoices'; open(n); toast('Quotation marked converted — check and save the invoice.'); }
       catch (err) { toast('Failed: ' + (err.code || err.message)); }
       return;

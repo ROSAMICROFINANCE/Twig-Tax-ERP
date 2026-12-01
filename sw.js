@@ -1,5 +1,5 @@
 // Twig Tax ERP offline cache. Change VERSION every time you upload new files.
-const VERSION = 'twig-tax-erp-v7';
+const VERSION = 'twig-tax-erp-v8';
 const FILES = ['./', './index.html', './style.css', './firebase-config.js', './fb.js', './app.js', './tax.js', './docs.js', './admin.js', './clients.js', './statements.js', './books.js', './safety.js',
   './manifest.webmanifest', './icon-192.png', './icon-512.png', './logo.jpg', './logo-doc.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));

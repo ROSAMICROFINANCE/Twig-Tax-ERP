@@ -64,6 +64,7 @@ $('forgot').addEventListener('click', async e => {
   try { await sendPasswordResetEmail(auth, em); $('lerr').textContent = 'Reset link sent to ' + em; } catch (err) { $('lerr').textContent = err.code; }
 });
 $('out').addEventListener('click', () => signOut(auth));
+$('eye').addEventListener('click', () => { const p = $('pw'); p.type = p.type === 'password' ? 'text' : 'password'; });
 $('naOut').addEventListener('click', () => signOut(auth));
 
 // first ever user becomes administrator
